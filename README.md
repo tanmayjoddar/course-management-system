@@ -1,10 +1,6 @@
 # Campus Connect Hub — Course Management System
 
-A role-based **Course Management System** built with **TanStack Start (React 19)** and
-**Supabase**. It supports students, instructors, department staff and administrators
-across the full learning lifecycle: course catalogues, enrollments, study materials,
-assignments, group projects, online quizzes, attendance tracking, reports and
-administration.
+A role-based **Course Management System** built with **TanStack Start (React 19)** and **Supabase**. It supports students, instructors, department staff, and administrators across the full learning lifecycle: course catalogues, enrollments, study materials, assignments, group projects, online quizzes, attendance tracking, reports, and administration.
 
 - **University Institute of Technology, Burdwan University**
 - **Paper:** PCC-IT651 Software Engineering Lab
@@ -19,18 +15,33 @@ administration.
 
 ---
 
-## Table of Contents
+## Tech Stack
 
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Getting Started](#getting-started)
-- [Database Setup (Supabase)](#database-setup-supabase)
-- [Available Scripts](#available-scripts)
-- [Project Structure](#project-structure)
-- [Deployment](#deployment)
-- [Documentation](#documentation)
-- [Team](#team)
+This project is built using a modern, full-stack, type-safe architecture:
+
+### Frontend & Routing
+* **React (v19):** Core UI library for building component-based interfaces.
+* **TanStack Start & TanStack Router:** Provides server-side rendering (SSR), API routes, and type-safe file-based routing.
+* **TanStack Query (React Query):** Handles data fetching, caching, and state management.
+
+### Backend & Database
+* **Supabase (`@supabase/supabase-js`):** Serves as the Backend-as-a-Service (BaaS) providing:
+  * **PostgreSQL:** Relational database for core data.
+  * **Authentication:** User management integrated with database policies.
+  * **Storage:** For uploading course materials and assignment submissions.
+  * **Row-Level Security (RLS):** Secures data access directly at the database layer using the publishable key.
+
+### Styling & UI Components
+* **Tailwind CSS (v4):** Utility-first CSS framework for rapid styling (`@tailwindcss/vite`).
+* **shadcn/ui (Radix UI):** Accessible, unstyled UI primitives (e.g., Dialog, Tabs, Popover) styled with Tailwind.
+* **Lucide React:** Iconography.
+
+### Tooling & Build
+* **Vite (v8):** Fast build tool and development server.
+* **TypeScript (v5.8):** Enforces static typing across the entire stack.
+* **Zod:** Schema declaration and validation for forms and API endpoints.
+* **React Hook Form:** Manages complex form state and validation.
+* **Nitro:** The underlying server engine used by TanStack Start for deployment (currently configured with the Cloudflare Workers preset).
 
 ---
 
@@ -43,7 +54,7 @@ administration.
 - Report generation with CSV export
 
 ### Instructor
-- Course creation, editing and publishing
+- Course creation, editing, and publishing
 - Instructor allocation to courses
 - Upload study materials and post announcements
 - Assignment creation and grading
@@ -54,7 +65,7 @@ administration.
 ### Student
 - Registration and course enrolment / drop
 - Browse the course catalogue
-- Access materials, announcements and assignments
+- Access materials, announcements, and assignments
 - Submit assignments and attempt quizzes
 - View per-course progress
 - Join project groups and submit work
@@ -65,125 +76,44 @@ administration.
 
 ---
 
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | TanStack Start (React 19) |
-| Build tool | Vite 8 |
-| Styling | Tailwind CSS 4 + shadcn/ui components |
-| Language | TypeScript |
-| Backend / Database | Supabase (PostgreSQL, Auth, Storage, RLS) |
-| HTTP server | Nitro (Cloudflare Workers preset) |
-| Charts | Recharts |
-| Forms / validation | React Hook Form + Zod |
-
----
-
-## Architecture
-
-```
- Browser  <----HTTP---->  TanStack Start / Nitro server (SSR)
-                             |
-                       Publishable key + RLS
-                             |
-                        Supabase Cloud
-                    PostgreSQL  ·  Auth  ·  Storage
-```
-
-The app is a single deployable unit: a server-side-rendered React app that talks
-directly to Supabase using the **publishable** key. Security is enforced by Supabase
-**Row-Level Security (RLS)** policies in the database, so the client never needs a
-secret key.
-
----
-
 ## Getting Started
 
 ### Prerequisites
-
 - **Bun** (recommended) or Node.js 20+
 - A free **Supabase** account (<https://supabase.com>)
 
-Install Bun (Windows):
+### Installation & Setup
 
-```powershell
-powershell -c "irm bun.sh/install.ps1 | iex"
-```
+1. **Clone the repository:**
+   ```sh
+   git clone https://github.com/tanmayjoddar/course-management-system.git
+   cd course-management-system
+   ```
 
-### 1. Clone the repository
+2. **Install dependencies:**
+   ```sh
+   bun install
+   ```
 
-```sh
-git clone https://github.com/tanmayjoddar/course-management-system.git
-cd course-management-system
-```
+3. **Configure Environment Variables:**
+   Copy the `.env.example` file to `.env` and fill in your Supabase details (found in your Supabase project settings):
+   ```sh
+   cp .env.example .env
+   ```
 
-### 2. Install dependencies
+4. **Database Setup (Supabase):**
+   * Create a project in the Supabase Dashboard.
+   * Open the **SQL Editor** and run the following migrations in order:
+     1. `supabase/migrations/20260731163259_c9dc32ec-8907-4f49-a0e4-8f8483d56211.sql`
+     2. `supabase/migrations/20260801000000_fill_dfd_gaps.sql`
+   * Enable Email Auth in **Authentication → Providers**.
 
-```sh
-bun install
-```
-
-### 3. Configure Supabase (one time)
-
-See [Database Setup](#database-setup-supabase) below — create your project, run the
-two migration files, and enable email auth.
-
-### 4. Set environment variables
-
-Copy the template and fill in your own Supabase project values:
-
-```sh
-cp .env.example .env
-```
-
-The variables:
-
-| Variable | Description |
-|---|---|
-| `SUPABASE_PROJECT_ID` | Your Supabase project ref |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
-| `SUPABASE_PUBLISHABLE_KEY` | Your project's publishable key (`sb_publishable_...`) |
-| `VITE_SUPABASE_*` | Same values, consumed by the browser at build time |
-
-> Never commit a `sb_secret_...` key. The app only uses the publishable key.
-
-### 5. Run the development server
-
-```sh
-bun run dev
-```
-
-Open **http://localhost:5173**.
-
-> **First account = Administrator.** Register the first account — the database
-> trigger makes it an admin automatically. Every account after that registers as a
-> **student**; the admin can then promote teammates on the Administration page
-> (`/admin`).
-
-### 6. Production build
-
-```sh
-bun run build          # builds to dist/ and .output/
-bun run preview        # serves the production build locally
-```
-
----
-
-## Database Setup (Supabase)
-
-1. Create a project at <https://supabase.com/dashboard> (free tier).
-2. Open **SQL Editor** and run the migration files **in order**:
-   - `supabase/migrations/20260731163259_c9dc32ec-8907-4f49-a0e4-8f8483d56211.sql`
-     (core schema: users, courses, enrollments, quizzes, groups, ...)
-   - `supabase/migrations/20260801000000_fill_dfd_gaps.sql`
-     (activity logs, reports, attendance, project submissions, notifications,
-     storage bucket, hardened signup trigger)
-3. Enable email sign-up: **Authentication → Sign In / Up → Providers → Email**.
-4. Set your site URL: **Authentication → URL Configuration** → your app URL.
-
-Roles are handled via the `user_roles` table. The first registered account becomes
-**admin**; admins grant instructor / staff roles from the UI.
+5. **Run the development server:**
+   ```sh
+   bun run dev
+   ```
+   Open **http://localhost:5173**.
+   *(Note: The first registered user automatically becomes the Administrator.)*
 
 ---
 
@@ -191,51 +121,13 @@ Roles are handled via the `user_roles` table. The first registered account becom
 
 | Script | Description |
 |---|---|
-| `bun run dev` | Start the development server (http://localhost:5173) |
-| `bun run build` | Build the production bundle (Vite → Nitro) |
-| `bun run preview` | Preview the production build |
+| `bun run dev` | Start the development server |
+| `bun run build` | Build the production bundle |
+| `bun run preview` | Preview the production build locally |
 | `bun run lint` | Run ESLint |
 | `bun run format` | Format the codebase with Prettier |
 | `bunx tsc --noEmit` | Type-check without emitting files |
 
----
-
-## Project Structure
-
-```
-src/
-├── routes/                  # TanStack Router file-based routes
-│   ├── _authenticated/      # Pages requiring login
-│   │   ├── admin.tsx        # Administration module
-│   │   ├── dashboard.tsx    # Student dashboard
-│   │   ├── courses/         # Catalogue + course workspace
-│   │   └── quiz/            # Quiz attempt page
-│   ├── auth.tsx             # Login / registration
-│   └── index.tsx            # Landing page
-├── components/              # React components (ui/ = shadcn primitives)
-├── lib/                     # Auth context, activity logging, uploads
-├── integrations/supabase/   # Supabase client + typed schema
-└── styles.css               # Global styles (Tailwind)
-supabase/
-└── migrations/              # SQL schema + RLS policies
-docs/
-└── SRS.md                   # Software Requirements Specification
-```
-
----
-
-## Deployment
-
-The build targets **Cloudflare Workers** by default (`nitro.config.ts`), and also runs
-as a plain Node.js server. Full, beginner-friendly instructions (including the exact
-Supabase keys and commands) are in **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
-
----
-
-## Documentation
-
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** — database setup + deployment guide
-- **[docs/SRS.md](./docs/SRS.md)** — Software Requirements Specification
 
 ---
 
