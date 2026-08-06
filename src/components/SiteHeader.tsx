@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { GraduationCap, LogOut, Menu, Bell } from "lucide-react";
+import { GraduationCap, LogOut, Menu, Bell, BookOpen, ShieldCheck, LayoutDashboard, Library } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,12 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-
-const NAV = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/courses", label: "Courses" },
-  { to: "/admin", label: "Administration", adminOnly: true },
-] as const;
 
 export function SiteHeader() {
   const { user, role, profile, hasRole, loading } = useAuth();
@@ -29,7 +23,33 @@ export function SiteHeader() {
     navigate({ to: "/auth", replace: true });
   }
 
-  const links = NAV.filter((n) => !("adminOnly" in n && n.adminOnly) || hasRole("admin", "staff"));
+  // Build role-specific nav links
+  const links: { to: string; label: string; icon: typeof BookOpen }[] = [];
+
+  if (user) {
+    if (hasRole("admin")) {
+      links.push({ to: "/admin", label: "Administration", icon: ShieldCheck });
+      links.push({ to: "/courses", label: "Courses", icon: Library });
+    } else if (hasRole("staff")) {
+      links.push({ to: "/staff", label: "Department Portal", icon: Library });
+      links.push({ to: "/courses", label: "Courses", icon: Library });
+    } else if (hasRole("instructor")) {
+      links.push({ to: "/instructor", label: "My Portal", icon: LayoutDashboard });
+      links.push({ to: "/courses", label: "Courses", icon: Library });
+      links.push({ to: "/dashboard", label: "Dashboard", icon: BookOpen });
+    } else {
+      // student / no role
+      links.push({ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard });
+      links.push({ to: "/courses", label: "Courses", icon: Library });
+    }
+  }
+
+  const roleColors: Record<string, string> = {
+    admin: "bg-destructive/15 text-destructive",
+    staff: "bg-warning/15 text-warning-foreground",
+    instructor: "bg-primary/15 text-primary",
+    student: "bg-success/15 text-success-foreground",
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
@@ -48,10 +68,11 @@ export function SiteHeader() {
                 key={l.to}
                 to={l.to}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+                  "flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
                   pathname.startsWith(l.to) && "bg-secondary text-foreground",
                 )}
               >
+                <l.icon className="size-3.5" />
                 {l.label}
               </Link>
             ))}
@@ -67,9 +88,14 @@ export function SiteHeader() {
                   {profile?.full_name || user.email}
                 </p>
                 {role && (
-                  <Badge variant="secondary" className="mt-0.5 text-[10px]">
+                  <span
+                    className={cn(
+                      "mt-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
+                      roleColors[role] ?? "bg-secondary text-secondary-foreground",
+                    )}
+                  >
                     {ROLE_LABEL[role]}
-                  </Badge>
+                  </span>
                 )}
               </div>
               <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sign out">
@@ -92,6 +118,8 @@ export function SiteHeader() {
           )}
         </div>
       </div>
+
+      {/* Mobile nav */}
       {user && open && (
         <nav className="flex flex-col gap-1 border-t border-border px-6 py-3 md:hidden">
           {links.map((l) => (
@@ -99,11 +127,18 @@ export function SiteHeader() {
               key={l.to}
               to={l.to}
               onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary"
             >
+              <l.icon className="size-4" />
               {l.label}
             </Link>
           ))}
+          <button
+            onClick={() => { setOpen(false); void signOut(); }}
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10"
+          >
+            <LogOut className="size-4" /> Sign out
+          </button>
         </nav>
       )}
     </header>
