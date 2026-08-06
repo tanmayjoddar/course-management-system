@@ -116,7 +116,7 @@ function CourseWorkspace() {
   });
 
   const course = data?.course;
-  const canManage = !!course && (hasRole("admin", "staff") || course.instructor_id === uid);
+  const canManage = !!course && (hasRole("staff") || course.instructor_id === uid);
   const enrolled = (data?.enrollments ?? []).some((e) => e.student_id === uid);
   const nameOf = (id: string | null) =>
     id ? ((data?.profiles ?? []).find((p) => p.id === id)?.full_name ?? "Unknown") : "—";
@@ -240,7 +240,7 @@ function CourseWorkspace() {
               Enroll in this course
             </Button>
           )}
-          {canManage && !course.instructor_id && hasRole("instructor") && (
+          {!course.instructor_id && hasRole("instructor") && (
             <Button
               variant="outline"
               onClick={run(

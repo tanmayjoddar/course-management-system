@@ -119,7 +119,7 @@ function CoursesPage() {
         credits: values.credits,
         semester: values.semester,
         capacity: values.capacity,
-        instructor_id: hasRole("instructor") ? uid : null,
+        instructor_id: hasRole("instructor", "admin", "staff") ? uid : null,
       });
       if (error) throw error;
     },

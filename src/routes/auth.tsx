@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { GraduationCap, BookOpen, ShieldCheck, CalendarClock, ChevronRight } from "lucide-react";
+import { GraduationCap, BookOpen, ShieldCheck, CalendarClock, ChevronRight, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
@@ -130,6 +130,8 @@ function AuthPage() {
   const { user, loading } = useAuth();
   const [busy, setBusy] = useState(false);
   const [selectedRole, setSelectedRole] = useState<AppRole>("student");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   useEffect(() => {
     if (!loading && user) void redirectByRole(user.id, navigate);
@@ -296,15 +298,25 @@ function AuthPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="si-password">Password</Label>
-                    <Input
-                      id="si-password"
-                      name="password"
-                      type="password"
-                      placeholder="••••••••"
-                      required
-                      maxLength={72}
-                      autoComplete="current-password"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="si-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="••••••••"
+                        required
+                        maxLength={72}
+                        autoComplete="current-password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
                   </div>
                   <Button className="w-full" disabled={busy} size="lg">
                     {busy ? "Signing in…" : "Sign in"}
@@ -416,16 +428,26 @@ function AuthPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="su-password">Password</Label>
-                    <Input
-                      id="su-password"
-                      name="password"
-                      type="password"
-                      required
-                      minLength={6}
-                      maxLength={72}
-                      placeholder="At least 6 characters"
-                      autoComplete="new-password"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="su-password"
+                        name="password"
+                        type={showSignupPassword ? "text" : "password"}
+                        required
+                        minLength={6}
+                        maxLength={72}
+                        placeholder="At least 6 characters"
+                        autoComplete="new-password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignupPassword(!showSignupPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      >
+                        {showSignupPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
                   </div>
                   <Button className="w-full" disabled={busy} size="lg">
                     {busy ? "Creating account…" : `Create ${ROLE_OPTIONS.find((r) => r.value === selectedRole)?.label ?? ""} account`}
