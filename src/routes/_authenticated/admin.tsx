@@ -57,7 +57,7 @@ const ROLES: AppRole[] = ["admin", "staff", "instructor", "student"];
 function AdminPage() {
   const { hasRole, loading, user } = useAuth();
   const navigate = useNavigate();
-  const allowed = hasRole("admin", "staff");
+  const allowed = hasRole("admin");
 
   useEffect(() => {
     if (!loading && !allowed) navigate({ to: "/dashboard", replace: true });
