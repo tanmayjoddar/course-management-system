@@ -416,72 +416,16 @@ function CourseWorkspace() {
         {/* MATERIALS */}
         <TabsContent value="materials" className="space-y-4">
           {canManage && (
-            <Card>
+          <Card>
               <CardHeader>
                 <CardTitle className="text-base">Upload material</CardTitle>
                 <CardDescription>Lecture notes, slides or reference links.</CardDescription>
               </CardHeader>
               <CardContent>
-                <form
-                  className="grid gap-3 sm:grid-cols-[1fr_1fr_2fr_auto]"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    const fd = new FormData(form);
-                    const parsed = z
-                      .object({
-                        title: z.string().trim().min(2).max(150),
-                        description: z.string().trim().max(500),
-                        url: z.string().trim().max(500),
-                      })
-                      .safeParse(Object.fromEntries(fd));
-                    if (!parsed.success) {
-                      toast.error("Enter a valid title");
-                      return;
-                    }
-                    const file = fd.get("file") as File | null;
-                    let url = parsed.data.url || null;
-                    if (file && file.size > 0) {
-                      const { url: upUrl, error: upErr } = await uploadFile(
-                        `materials/${courseId}/${Date.now()}-${file.name}`,
-                        file,
-                      );
-                      if (upErr) {
-                        toast.error(upErr);
-                        return;
-                      }
-                      url = upUrl;
-                    }
-                    const { error } = await supabase.from("materials").insert({
-                      course_id: courseId,
-                      title: parsed.data.title,
-                      description: parsed.data.description || null,
-                      url,
-                    });
-                    if (error) {
-                      toast.error(error.message);
-                      return;
-                    }
-                    form.reset();
-                    toast.success("Material added");
-                    audit("material_added", "material");
-                    invalidate();
-                  }}
-                >
-                  <Input name="title" placeholder="Title" required maxLength={150} />
-                  <Input name="description" placeholder="Description" maxLength={500} />
-                  <Input name="url" placeholder="https://link-to-resource" maxLength={500} />
-                  <label className="flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm text-muted-foreground">
-                    <Upload className="size-4" />
-                    <input name="file" type="file" className="hidden" />
-                    <span>or upload file</span>
-                  </label>
-                  <Button type="submit" className="sm:col-span-4">
-                    <Plus className="size-4" /> Add material
-                  </Button>
-                </form>
+                <MaterialForm courseId={courseId} onSaved={() => { audit("material_added", "material"); invalidate(); }} />
               </CardContent>
             </Card>
+
           )}
           <div className="grid gap-3">
             {(data?.materials ?? []).map((m) => (
@@ -1546,9 +1490,115 @@ function AttendanceRow({
       </TableCell>
       <TableCell className="text-right">
         <Button size="sm" variant="outline" onClick={save} disabled={busy}>
-          Save
+           Save
         </Button>
       </TableCell>
     </TableRow>
+  );
+}
+
+// ─── Material Form ─────────────────────────────────────────────────────────
+
+function MaterialForm({
+  courseId,
+  onSaved,
+}: {
+  courseId: string;
+  onSaved: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const title = String(fd.get("title") ?? "").trim();
+    const description = String(fd.get("description") ?? "").trim();
+    const urlInput = String(fd.get("url") ?? "").trim();
+    const file = fd.get("file") as File | null;
+
+    if (title.length < 2) {
+      toast.error("Enter a title (at least 2 characters)");
+      return;
+    }
+
+    setBusy(true);
+    let url: string | null = urlInput || null;
+
+    if (file && file.size > 0) {
+      const { url: upUrl, error: upErr } = await uploadFile(
+        `materials/${courseId}/${Date.now()}-${file.name}`,
+        file,
+      );
+      if (upErr) {
+        setBusy(false);
+        if (upErr.toLowerCase().includes("bucket")) {
+          toast.error(
+            'Storage bucket missing. Go to Supabase → Storage → New bucket → name it "course-files" and enable Public access.',
+            { duration: 10000 },
+          );
+        } else {
+          toast.error(`Upload failed: ${upErr}`);
+        }
+        return;
+      }
+      url = upUrl;
+    }
+
+    const { error } = await supabase.from("materials").insert({
+      course_id: courseId,
+      title,
+      description: description || null,
+      url,
+    });
+
+    setBusy(false);
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    form.reset();
+    setFileName(null);
+    toast.success("Material added!");
+    onSaved();
+  }
+
+  return (
+    <form className="space-y-3" onSubmit={handleSubmit}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">Title *</label>
+          <Input name="title" placeholder="e.g. Lecture 1 Notes" required maxLength={150} />
+        </div>
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-muted-foreground">Description</label>
+          <Input name="description" placeholder="Short description (optional)" maxLength={500} />
+        </div>
+      </div>
+      <div className="space-y-1">
+        <label className="text-xs font-medium text-muted-foreground">Link URL</label>
+        <Input name="url" placeholder="https://… (leave blank if uploading a file)" maxLength={500} />
+      </div>
+      <div className="space-y-1">
+        <label className="text-xs font-medium text-muted-foreground">Or upload a file</label>
+        <label className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-dashed border-input px-4 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
+          <Upload className="size-4 shrink-0" />
+          <span className="truncate">{fileName ?? "Click to select file…"}</span>
+          <input
+            name="file"
+            type="file"
+            className="hidden"
+            onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+          />
+        </label>
+      </div>
+      <Button type="submit" disabled={busy} className="w-full sm:w-auto">
+        <Plus className="mr-1 size-4" />
+        {busy ? "Saving…" : "Add material"}
+      </Button>
+    </form>
   );
 }
