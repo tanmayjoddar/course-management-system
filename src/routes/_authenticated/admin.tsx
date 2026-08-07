@@ -657,30 +657,33 @@ function ReportsTab({ actorId }: { actorId: string }) {
   if (isLoading) return <Skeleton className="h-80 rounded-xl" />;
 
   function exportCsv() {
-    const rows: string[][] = [["Category", "Metric", "Value"]];
+    const esc = (x: string) => `"${x.replace(/"/g, '""')}"`;
+    const rows: string[] = ["Category,Metric,Value"];
     (data?.courses ?? []).forEach((c) => {
       const enr = (data?.enrollments ?? []).filter((e) => e.course_id === c.id).length;
-      rows.push(["Courses", `${c.code} (${c.title})`, `${enr}/${c.capacity} enrolled`]);
+      rows.push(`${esc("Courses")},${esc(`${c.code} (${c.title})`)},${esc(`${enr}/${c.capacity} enrolled`)}`);
     });
     const graded = (data?.submissions ?? []).filter((s) => s.marks !== null).length;
-    rows.push(["Submissions", "Graded", String(graded)]);
-    rows.push(["Submissions", "Total", String((data?.submissions ?? []).length)]);
+    rows.push(`${esc("Submissions")},${esc("Graded")},${esc(String(graded))}`);
+    rows.push(`${esc("Submissions")},${esc("Total")},${esc(String((data?.submissions ?? []).length))}`);
     const lastReport = data?.reports?.[0];
     if (lastReport?.payload) {
-      const raw = lastReport.payload;
-      const p = typeof raw === "string" ? JSON.parse(raw) : (raw ?? {});
-      if (p["quiz_attempts"] !== undefined) rows.push(["Quizzes", "Total attempts", String(p["quiz_attempts"])]);
-      if (p["attendance_present"] !== undefined) rows.push(["Attendance", "Present", String(p["attendance_present"])]);
-      if (p["attendance_total"] !== undefined) rows.push(["Attendance", "Total sessions", String(p["attendance_total"])]);
-      if (p["roles"] && typeof p["roles"] === "object") {
-        Object.entries(p["roles"] as Record<string, number>).forEach(([role, count]) => {
-          rows.push(["Roles", role.charAt(0).toUpperCase() + role.slice(1), String(count)]);
-        });
+      let p: Record<string, unknown>;
+      try {
+        const raw = lastReport.payload;
+        p = typeof raw === "string" ? JSON.parse(raw) : (raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {});
+      } catch {
+        p = {};
       }
+      if (p["quiz_attempts"] !== undefined) rows.push(`${esc("Quizzes")},${esc("Total attempts")},${esc(String(p["quiz_attempts"]))}`);
+      if (p["attendance_present"] !== undefined) rows.push(`${esc("Attendance")},${esc("Present")},${esc(String(p["attendance_present"]))}`);
+      if (p["attendance_total"] !== undefined) rows.push(`${esc("Attendance")},${esc("Total sessions")},${esc(String(p["attendance_total"]))}`);
+      const roles = p["roles"] && typeof p["roles"] === "object" ? (p["roles"] as Record<string, unknown>) : {};
+      Object.entries(roles).forEach(([role, count]) => {
+        rows.push(`${esc("Roles")},${esc(role)},${esc(String(count ?? 0))}`);
+      });
     }
-    const csv = rows
-      .map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
+    const csv = rows.join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -715,27 +718,30 @@ function ReportsTab({ actorId }: { actorId: string }) {
             <TableBody>
               {(data?.reports ?? []).map((r) => {
                 function downloadSnapshot() {
-                  const raw = r.payload;
-                  const p = typeof raw === "string" ? JSON.parse(raw) : (raw ?? {});
-                  const rows: string[][] = [["Category", "Metric", "Value"]];
-                  const generated = p["generated_at"] ? new Date(p["generated_at"]).toLocaleString() : "";
-                  if (Array.isArray(p["courses"])) {
-                    (p["courses"] as Array<Record<string, unknown>>).forEach((c) => {
-                      rows.push(["Courses", `${c["code"]} (${c["title"]})`, `${c["enrolled"]}/${c["capacity"]} enrolled`]);
-                    });
+                  let p: Record<string, unknown>;
+                  try {
+                    const raw = r.payload;
+                    p = typeof raw === "string" ? JSON.parse(raw) : (raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {});
+                  } catch {
+                    p = {};
                   }
-                  if (p["roles"] && typeof p["roles"] === "object") {
-                    Object.entries(p["roles"] as Record<string, number>).forEach(([role, count]) => {
-                      rows.push(["Roles", role.charAt(0).toUpperCase() + role.slice(1), String(count)]);
-                    });
-                  }
-                  rows.push(["Submissions", "Graded", String(p["submissions_graded"] ?? 0)]);
-                  rows.push(["Submissions", "Total", String(p["submissions_total"] ?? 0)]);
-                  rows.push(["Quizzes", "Total attempts", String(p["quiz_attempts"] ?? 0)]);
-                  rows.push(["Attendance", "Present", String(p["attendance_present"] ?? 0)]);
-                  rows.push(["Attendance", "Total sessions", String(p["attendance_total"] ?? 0)]);
-                  if (generated) rows.push(["Meta", "Generated at", generated]);
-                  const csv = rows.map((row) => row.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+                  const esc = (x: string) => `"${x.replace(/"/g, '""')}"`;
+                  const rows: string[] = ["Category,Metric,Value"];
+                  const courses = Array.isArray(p["courses"]) ? (p["courses"] as Array<Record<string, unknown>>) : [];
+                  courses.forEach((c) => {
+                    rows.push(`${esc("Courses")},${esc(String(c["code"] ?? ""))},${esc(`${c["enrolled"] ?? 0}/${c["capacity"] ?? 0} enrolled`)}`);
+                  });
+                  const roles = p["roles"] && typeof p["roles"] === "object" ? (p["roles"] as Record<string, unknown>) : {};
+                  Object.entries(roles).forEach(([role, count]) => {
+                    rows.push(`${esc("Roles")},${esc(role)},${esc(String(count ?? 0))}`);
+                  });
+                  rows.push(`${esc("Submissions")},${esc("Graded")},${esc(String(p["submissions_graded"] ?? 0))}`);
+                  rows.push(`${esc("Submissions")},${esc("Total")},${esc(String(p["submissions_total"] ?? 0))}`);
+                  rows.push(`${esc("Quizzes")},${esc("Total attempts")},${esc(String(p["quiz_attempts"] ?? 0))}`);
+                  rows.push(`${esc("Attendance")},${esc("Present")},${esc(String(p["attendance_present"] ?? 0))}`);
+                  rows.push(`${esc("Attendance")},${esc("Total sessions")},${esc(String(p["attendance_total"] ?? 0))}`);
+                  if (p["generated_at"]) rows.push(`${esc("Meta")},${esc("Generated at")},${esc(new Date(String(p["generated_at"])).toLocaleString())}`);
+                  const csv = rows.join("\r\n");
                   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
