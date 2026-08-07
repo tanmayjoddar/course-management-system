@@ -31,6 +31,29 @@
 | **Package Manager** | Bun |
 | **Language** | TypeScript (full stack) |
 
+### Q4: What does each technology do in this project?
+**Answer:**
+
+| Technology | What it does (simple) |
+|-----------|----------------------|
+| **React 19** | Builds the user interface — every page, button, form is a React component |
+| **TypeScript** | Adds type safety to JavaScript — catches errors before they happen (e.g., passing string where number expected) |
+| **TanStack Router** | Handles page navigation — file structure defines routes (`courses/$courseId.tsx` = `/courses/:id`) |
+| **TanStack Query** | Manages server data — fetches from Supabase, caches results, auto-refetches when data changes |
+| **shadcn/ui** | Pre-built UI components (buttons, cards, tables, dialogs) — saves time, looks professional |
+| **Radix UI** | Powers shadcn/ui under the hood — handles accessibility (keyboard nav, screen readers) |
+| **Tailwind CSS** | Utility-first CSS framework — style components with class names like `className="bg-blue-500 p-4"` |
+| **Recharts** | Creates charts/graphs for the analytics dashboard (bar charts, pie charts) |
+| **Lucide React** | Icon library — provides icons like `GraduationCap`, `BookOpen`, `Download` used throughout the app |
+| **Supabase** | Backend-as-a-service — provides database, authentication, file storage, and auto-generated API |
+| **PostgreSQL** | The actual database — stores all data (users, courses, grades, attendance) in structured tables |
+| **RLS** | Row Level Security — database-level rules that control who can read/write which rows |
+| **Vite** | Frontend build tool — bundles React code for production, handles hot reload during development |
+| **Nitro** | Server build tool — bundles the app for Cloudflare Workers deployment |
+| **Cloudflare Workers** | Hosting platform — runs the app on servers worldwide (fast loading for all users) |
+| **Bun** | Package manager + runtime — installs dependencies (`bun install`) and runs scripts (`bun run dev`) |
+| **JWT** | JSON Web Token — authentication token stored in browser, proves user identity on every request |
+
 ---
 
 ## 2. DATABASE DESIGN
