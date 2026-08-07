@@ -657,14 +657,27 @@ function ReportsTab({ actorId }: { actorId: string }) {
   if (isLoading) return <Skeleton className="h-80 rounded-xl" />;
 
   function exportCsv() {
-    const rows: string[][] = [["metric", "value"]];
+    const rows: string[][] = [["Category", "Metric", "Value"]];
     (data?.courses ?? []).forEach((c) => {
       const enr = (data?.enrollments ?? []).filter((e) => e.course_id === c.id).length;
-      rows.push([`course:${c.code}`, `${enr}/${c.capacity}`]);
+      rows.push(["Courses", `${c.code} (${c.title})`, `${enr}/${c.capacity} enrolled`]);
     });
     const graded = (data?.submissions ?? []).filter((s) => s.marks !== null).length;
-    rows.push(["submissions_graded", String(graded)]);
-    rows.push(["submissions_total", String((data?.submissions ?? []).length)]);
+    rows.push(["Submissions", "Graded", String(graded)]);
+    rows.push(["Submissions", "Total", String((data?.submissions ?? []).length)]);
+    const lastReport = data?.reports?.[0];
+    if (lastReport?.payload) {
+      const raw = lastReport.payload;
+      const p = typeof raw === "string" ? JSON.parse(raw) : (raw ?? {});
+      if (p["quiz_attempts"] !== undefined) rows.push(["Quizzes", "Total attempts", String(p["quiz_attempts"])]);
+      if (p["attendance_present"] !== undefined) rows.push(["Attendance", "Present", String(p["attendance_present"])]);
+      if (p["attendance_total"] !== undefined) rows.push(["Attendance", "Total sessions", String(p["attendance_total"])]);
+      if (p["roles"] && typeof p["roles"] === "object") {
+        Object.entries(p["roles"] as Record<string, number>).forEach(([role, count]) => {
+          rows.push(["Roles", role.charAt(0).toUpperCase() + role.slice(1), String(count)]);
+        });
+      }
+    }
     const csv = rows
       .map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))
       .join("\n");
@@ -700,27 +713,62 @@ function ReportsTab({ actorId }: { actorId: string }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data?.reports ?? []).map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.title}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{r.report_type}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {new Date(r.created_at).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => remove.mutate(r.id)}
-                      disabled={remove.isPending}
-                    >
-                      Delete
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {(data?.reports ?? []).map((r) => {
+                function downloadSnapshot() {
+                  const raw = r.payload;
+                  const p = typeof raw === "string" ? JSON.parse(raw) : (raw ?? {});
+                  const rows: string[][] = [["Category", "Metric", "Value"]];
+                  const generated = p["generated_at"] ? new Date(p["generated_at"]).toLocaleString() : "";
+                  if (Array.isArray(p["courses"])) {
+                    (p["courses"] as Array<Record<string, unknown>>).forEach((c) => {
+                      rows.push(["Courses", `${c["code"]} (${c["title"]})`, `${c["enrolled"]}/${c["capacity"]} enrolled`]);
+                    });
+                  }
+                  if (p["roles"] && typeof p["roles"] === "object") {
+                    Object.entries(p["roles"] as Record<string, number>).forEach(([role, count]) => {
+                      rows.push(["Roles", role.charAt(0).toUpperCase() + role.slice(1), String(count)]);
+                    });
+                  }
+                  rows.push(["Submissions", "Graded", String(p["submissions_graded"] ?? 0)]);
+                  rows.push(["Submissions", "Total", String(p["submissions_total"] ?? 0)]);
+                  rows.push(["Quizzes", "Total attempts", String(p["quiz_attempts"] ?? 0)]);
+                  rows.push(["Attendance", "Present", String(p["attendance_present"] ?? 0)]);
+                  rows.push(["Attendance", "Total sessions", String(p["attendance_total"] ?? 0)]);
+                  if (generated) rows.push(["Meta", "Generated at", generated]);
+                  const csv = rows.map((row) => row.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `snapshot-${new Date(r.created_at).toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }
+                return (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-medium">{r.title}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{r.report_type}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {new Date(r.created_at).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right space-x-1">
+                      <Button size="sm" variant="ghost" onClick={downloadSnapshot}>
+                        <Download className="mr-1 size-3" /> Download
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => remove.mutate(r.id)}
+                        disabled={remove.isPending}
+                      >
+                        Delete
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {(data?.reports ?? []).length === 0 && (
                 <TableRow>
                   <TableCell colSpan={4} className="text-sm text-muted-foreground">
